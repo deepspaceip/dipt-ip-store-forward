@@ -53,8 +53,8 @@ ip netns exec C ip link set ifC up
 ip netns exec br1 ip link set ifCbr1 up
 
 # Validate local pings
-ip netns exec A ping -6 fc00::2
-ip netns exec C ping -6 fc00:1::2
+ip netns exec A ping -6 -c1 fc00::2
+ip netns exec C ping -6 -c1 fc00:1::2
 
 # Enable ip forwarding
 ip netns exec B sysctl net.ipv6.conf.all.forwarding=1
@@ -64,6 +64,6 @@ ip netns exec A route -6 add default gw fc00::2
 ip netns exec C route -6 add default gw fc00:1::2
 
 # Validate routed pings
-ip netns exec A ping -6 fc00:1::3
+ip netns exec A ping -6 -c1 fc00:1::3
 
 

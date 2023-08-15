@@ -62,8 +62,8 @@ ip netns exec C ip link set ifC up
 ip netns exec br1 ip link set ifCbr1 up
 
 # Validate local pings
-ip netns exec A ping -6 fc00::2
-ip netns exec C ping -6 fc00:1::2
+ip netns exec A ping -6 -c1 fc00::2
+ip netns exec C ping -6 -c1 fc00:1::2
 
 # Enable ip forwarding
 ip netns exec B sysctl net.ipv6.conf.all.forwarding=1
@@ -79,4 +79,4 @@ ip netns exec B ip link set up dev store0 # Device needs to be UP to add route b
 ip netns exec B ip -6 route add fc00:1::/64 dev store0 metric 10000 # higher that 1024
 
 # Validate routed pings
-ip netns exec A ping -6 fc00:1::3
+ip netns exec A ping -6 -c1 fc00:1::3

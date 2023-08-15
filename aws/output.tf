@@ -1,4 +1,4 @@
 
 output "machine1_ip" {
-	value = module.ec2_instance.public_ip
+	value = resource.aws_instance.machine1.public_ip
 }

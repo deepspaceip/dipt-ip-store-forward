@@ -38,20 +38,18 @@ ip netns exec br0 ip link set ifAbr0 up
 
 # Create veth pairs, host B
 ip link add ifB1 netns B type veth peer ifB1br0 netns br0
-ip netns exec B ip link set dev ifB1 master vrf-east
 ip netns exec br0 ip link set dev ifB1br0 master br0
 ip netns exec B ip addr add fc00::2/64 dev ifB1 noprefixroute
-ip netns exec B ip -6 route add fc00::/64 dev ifB1 pref medium
 ip netns exec B ip link set ifB1 up
 ip netns exec br0 ip link set ifB1br0 up
+ip netns exec B ip -6 route add fc00::/64 dev ifB1 metric 1024
 
 ip link add ifB2 netns B type veth peer ifB2br1 netns br1
-ip netns exec B ip link set dev ifB2 master vrf-west
 ip netns exec br1 ip link set dev ifB2br1 master br1
 ip netns exec B ip addr add fc00:1::2/64 dev ifB2 noprefixroute
-ip netns exec B ip -6 route add fc00:1::/64 dev ifB2 pref medium
 ip netns exec B ip link set ifB2 up
 ip netns exec br1 ip link set ifB2br1 up
+ip netns exec B ip -6 route add fc00:1::/64 dev ifB2 metric 1024
 
 ip netns exec B sysctl -w net.ipv6.conf.all.keep_addr_on_down=1
 
@@ -78,7 +76,7 @@ ip netns exec C route -6 add default gw fc00:1::2
 ip netns exec B ip tuntap add mode tun name store0
 ip netns exec B ip addr add fc00:1::2/64 dev store0 noprefixroute
 ip netns exec B ip link set up dev store0 # Device needs to be UP to add route below
-ip netns exec B ip -6 route add fc00:1::/64 dev store0 metric 100
+ip netns exec B ip -6 route add fc00:1::/64 dev store0 metric 10000 # higher that 1024
 
 # Validate routed pings
 ip netns exec A ping -6 fc00:1::3

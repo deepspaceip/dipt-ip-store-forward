@@ -2,7 +2,7 @@
 #
 #A <-> B <-> C
 #
-#br0:
+#br0 (Long delay medium):
 #ifA: fc00::1/64
 #ifB: fc00::2/64
 #
@@ -26,6 +26,7 @@ ip netns exec br1 ip link set br1 up
 
 # Create veth pairs, host A
 ip link add ifA netns A type veth peer ifAbr0 netns br0
+A_MAC=$(ip netns exec A cat /sys/class/net/ifA/address)
 ip netns exec br0 ip link set dev ifAbr0 master br0
 ip netns exec A ip addr add fc00::1/64 dev ifA
 ip netns exec A ip link set ifA up
@@ -33,6 +34,7 @@ ip netns exec br0 ip link set ifAbr0 up
 
 # Create veth pairs, host B
 ip link add ifB1 netns B type veth peer ifB1br0 netns br0
+B1_MAC=$(ip netns exec B cat /sys/class/net/ifB1/address)
 ip netns exec br0 ip link set dev ifB1br0 master br0
 ip netns exec B ip addr add fc00::2/64 dev ifB1
 ip netns exec B ip link set ifB1 up
@@ -58,9 +60,12 @@ ip netns exec C ping -6 -c1 fc00:1::2
 # Enable ip forwarding
 ip netns exec B sysctl net.ipv6.conf.all.forwarding=1
 
-# Add routes
+# Add routes and static neighboors
 ip netns exec A route -6 add default gw fc00::2
 ip netns exec C route -6 add default gw fc00:1::2
+
+ip netns exec A ip neigh add fc00::2 dev ifA lladdr $B1_MAC router
+ip netns exec B ip neigh add fc00::1 dev ifB1 lladdr $A_MAC
 
 # Validate routed pings
 ip netns exec A ping -6 -c1 fc00:1::3

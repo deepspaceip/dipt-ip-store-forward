@@ -56,7 +56,6 @@ ip netns exec B sysctl -w net.ipv6.conf.all.keep_addr_on_down=1
 # Create veth pairs, host C
 ip link add ifC netns C type veth peer ifCbr1 netns br1
 ip netns exec br1 ip link set dev ifCbr1 master br1
-ip netns exec B ip addr add fc00:1::2/64 dev ifB2
 ip netns exec C ip addr add fc00:1::3/64 dev ifC
 ip netns exec C ip link set ifC up
 ip netns exec br1 ip link set ifCbr1 up

@@ -19,7 +19,7 @@ resource "aws_instance" "machine1" {
 
   user_data = <<EOF
 #!/bin/bash
-yum install -y git tcpdump pip
+yum install -y git tcpdump pip iproute-tc
 pip install scapy
 EOF
 

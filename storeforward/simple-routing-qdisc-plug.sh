@@ -45,19 +45,18 @@ ip netns exec C ip addr add fc00:1::3/64 dev ifC
 ip netns exec C ip link set ifC up
 ip netns exec br1 ip link set ifCbr1 up
 
+# Add static neighboors
+ip netns exec A ip neigh add fc00::2 dev ifA lladdr $B1_MAC router
+ip netns exec B ip neigh add fc00::1 dev ifB1 lladdr $A_MAC
+
 # Validate local pings
 ip netns exec A ping -6 -c1 fc00::2
 ip netns exec C ping -6 -c1 fc00:1::2
 
-# Enable ip forwarding
+# Enable ip forwarding and add routes
 ip netns exec B sysctl net.ipv6.conf.all.forwarding=1
-
-# Add routes and static neighboors
 ip netns exec A route -6 add default gw fc00::2
 ip netns exec C route -6 add default gw fc00:1::2
-
-ip netns exec A ip neigh add fc00::2 dev ifA lladdr $B1_MAC router
-ip netns exec B ip neigh add fc00::1 dev ifB1 lladdr $A_MAC
 
 # Validate routed pings
 ip netns exec A ping -6 -c1 fc00:1::3

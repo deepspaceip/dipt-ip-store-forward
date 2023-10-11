@@ -1,0 +1,65 @@
+services:
+  hostA:
+    image: golang-dev:latest
+    hostname: hostA
+    command: >
+      bash -xc "
+      sleep infinity
+      "
+    privileged: true
+    networks:
+      AB: {}
+    stop_grace_period: 1s
+  hostB:
+    image: golang-dev:latest
+    hostname: hostB
+    volumes:
+      - .:/data
+    command: /data/build-run-entrypoint.sh
+    privileged: true
+    networks:
+      AB: {}
+      BC: {}
+    stop_grace_period: 1s
+  hostC:
+    image: golang-dev:latest
+    hostname: hostC
+    command: >
+      bash -xc "
+      sleep infinity
+      "
+    privileged: true
+    networks:
+      BC: {}
+    stop_grace_period: 1s
+
+networks:
+  AB:
+    enable_ipv6: true
+    external: false
+    internal: true
+    ipam:
+      options: 
+        enable_ip_masquerade: "false"
+      config:
+        - subnet: fc00::/64
+          gateway: fc00::1
+
+  BC:
+    enable_ipv6: true
+    external: false
+    internal: true
+    ipam:
+      options: 
+        enable_ip_masquerade: "false"
+      config:
+        - subnet: fc00:1::/64
+          gateway: fc00:1::1
+volumes:
+  data:
+
+
+
+
+      
+

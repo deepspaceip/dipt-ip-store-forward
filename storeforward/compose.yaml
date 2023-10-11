@@ -19,7 +19,6 @@ services:
     hostname: hostB
     volumes:
       - .:/data
-    command: /data/build-run-entrypoint.sh
     command: |
       bash -xc "\
       # XXX Fix wrong default gateway docker compose bug \

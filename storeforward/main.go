@@ -2,7 +2,6 @@ package main
 
 /*
 #include "tun.c"
-#include "icmpv6_echo_reply.c"
 
 */
 import "C"
@@ -17,26 +16,6 @@ import (
 const (
 	MaxEpollEvents = 32
 )
-
-
-func isIcmpV6Echo(pkt *C.uint8_t, n C.ssize_t) bool {
-	ipv6hdr := C.ipv6hdr(unsafe.Pointer(pkt), C.int(n))
-	if ipv6hdr == nil {
-			return false
-	}
-	if ipv6hdr.nexthdr != syscall.IPPROTO_ICMPV6 {
-		return false
-	}
-	icmp6hdr := C.icmp6hdr(unsafe.Pointer(pkt), C.int(n))
-	if icmp6hdr == nil {
-		return false
-	}
-	if icmp6hdr.icmp6_type != 128 {
-		return false
-	}
-
-	return true
-}
 
 func main() {
 	var event syscall.EpollEvent
@@ -87,13 +66,7 @@ func main() {
 				dumppkt := (*[1 << 30]byte)(unsafe.Pointer(pkt))[:n:n]
 				fmt.Printf("Pkt: %s\n", hex.Dump(dumppkt))
 
-				if (isIcmpV6Echo(pkt, n)) {
-					// Convert to echo reply
-					fmt.Printf("icmpv6 echo\n");
-					C.icmpv6_echo_reply(unsafe.Pointer(pkt), C.int(n))
-				} else {
-					// Just re-emit the packet as is.
-				}
+				// Just re-emit the packet as-is with decremented hop_limit
 				ipv6hdr.hop_limit--
 					
 				// Write

@@ -17,6 +17,20 @@ const (
 	MaxEpollEvents = 32
 )
 
+func consume(tunfd int, ch chan []byte) {
+	for {
+		pkt := <- ch
+		n, err := syscall.Write(tunfd, pkt)
+		if err != nil {
+			fmt.Println("tun_write_pkt err %s\n", err.Error())
+		} else if n != len(pkt) {
+			fmt.Println("tun_write_pkt write length mismatch %d %d\n", len(pkt), n)
+		} else {
+			fmt.Println("tun_write_pkt len=%d\n", len(pkt))
+		}
+	}
+}
+
 func main() {
 	var event syscall.EpollEvent
 	var events [MaxEpollEvents]syscall.EpollEvent
@@ -44,6 +58,10 @@ func main() {
 		fmt.Println("epoll_ctl: ", e)
 		os.Exit(1)
 	}
+
+	store_chan := make(chan []byte)
+	go consume(tunfd, store_chan)
+
 	for {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)
 		if e != nil {
@@ -75,9 +93,9 @@ func main() {
 					continue;
 				}
 				ipv6hdr.hop_limit--
-					
-				// Write
-				C.tun_write_pkt(C.int(tunfd), pkt, n)
+
+				pkt_slice := C.GoBytes(unsafe.Pointer(pkt), C.int(n))
+				store_chan <- pkt_slice
 			}
 		}
 	}

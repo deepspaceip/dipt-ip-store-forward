@@ -48,7 +48,11 @@ func main() {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)
 		if e != nil {
 			fmt.Println("epoll_wait: ", e)
-			break
+			if (e == syscall.EINTR) {
+				continue;
+			} else {
+				break
+			}
 		}
 
 		for ev := 0; ev < nevents; ev++ {

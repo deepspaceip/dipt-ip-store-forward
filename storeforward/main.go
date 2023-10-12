@@ -71,6 +71,9 @@ func main() {
 				fmt.Printf("Pkt: %s\n", hex.Dump(dumppkt))
 
 				// Just re-emit the packet as-is with decremented hop_limit
+				if ipv6hdr.hop_limit == 0 {
+					continue;
+				}
 				ipv6hdr.hop_limit--
 					
 				// Write

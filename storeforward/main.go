@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -17,20 +18,41 @@ const (
 	MaxEpollEvents = 32
 )
 
-func consume(fd int, ch chan []byte) {
+func forward(fd int, fwd_chan chan []byte, store_chan chan []byte) {
 	for {
-		pkt := <- ch
+		pkt := <- fwd_chan
 		err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
 		if err != 0 {
-			errno := syscall.Errno(err)
-			switch errno {
+			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
-					fmt.Printf("Sendto EHOSTUNREACH. Packet dropped\n")
+					fmt.Printf("Sendto EHOSTUNREACH. Store packet.\n")
+					store_chan <- pkt
 				default:
-					fmt.Printf("Sendto errno=%s\n", errno.Error())
+					fmt.Printf("forward sendto errno=%s\n", errno.Error())
 			}
 		} else {
 			fmt.Printf("sendto len=%d\n", len(pkt))
+		}
+	}
+}
+
+func destore(fd int, store_chan chan []byte) {
+	for {
+		pkt := <- store_chan
+		for {
+			err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
+			if err == 0 {
+				break
+			}
+			switch errno := syscall.Errno(err); errno {
+				case syscall.EHOSTUNREACH:
+					// XXX Wait and retry.  We could react to netlink event or other signal instead
+					time.Sleep(1 * time.Second)
+					continue
+				default:
+					fmt.Printf("destore sendto errno=%s\n", errno.Error())
+					os.Exit(1)
+			}
 		}
 	}
 }
@@ -69,8 +91,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	fwd_chan := make(chan []byte)
 	store_chan := make(chan []byte)
-	go consume(rawfd, store_chan)
+	go forward(rawfd, fwd_chan, store_chan)
+	go destore(rawfd, store_chan)
 
 	for {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)
@@ -105,7 +129,7 @@ func main() {
 				ipv6hdr.hop_limit--
 
 				pkt_slice := C.GoBytes(unsafe.Pointer(pkt), C.int(n))
-				store_chan <- pkt_slice
+				fwd_chan <- pkt_slice
 			}
 		}
 	}

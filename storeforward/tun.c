@@ -113,4 +113,25 @@ struct icmp6hdr *icmp6hdr(void *pkt, int len) {
 	return icmp6hdr;
 }
 
+int raw_sendto(int fd, void *pkt, int len) {
+	struct sockaddr_in6 dst_addr;
 
+	struct ipv6hdr *hdr = ipv6hdr(pkt, len);
+	if (hdr == NULL)
+		return -1;
+
+	dst_addr.sin6_family = AF_INET6;
+	dst_addr.sin6_addr.s6_addr32[0] = hdr->daddr.s6_addr32[0];
+	dst_addr.sin6_addr.s6_addr32[1] = hdr->daddr.s6_addr32[1];
+	dst_addr.sin6_addr.s6_addr32[2] = hdr->daddr.s6_addr32[2];
+	dst_addr.sin6_addr.s6_addr32[3] = hdr->daddr.s6_addr32[3];
+
+	ssize_t n = sendto(fd, pkt, len, 0, (struct sockaddr *)&dst_addr, sizeof(dst_addr));
+	if ( n < 0) {
+		perror("sendto:");
+	}
+	if (n != len) {
+		return errno;
+	}
+	return 0;
+}

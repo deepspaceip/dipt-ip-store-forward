@@ -17,16 +17,20 @@ const (
 	MaxEpollEvents = 32
 )
 
-func consume(tunfd int, ch chan []byte) {
+func consume(fd int, ch chan []byte) {
 	for {
 		pkt := <- ch
-		n, err := syscall.Write(tunfd, pkt)
-		if err != nil {
-			fmt.Println("tun_write_pkt err %s\n", err.Error())
-		} else if n != len(pkt) {
-			fmt.Println("tun_write_pkt write length mismatch %d %d\n", len(pkt), n)
+		err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
+		if err != 0 {
+			errno := syscall.Errno(err)
+			switch errno {
+				case syscall.EHOSTUNREACH:
+					fmt.Printf("Sendto EHOSTUNREACH. Packet dropped\n")
+				default:
+					fmt.Printf("Sendto errno=%s\n", errno.Error())
+			}
 		} else {
-			fmt.Println("tun_write_pkt len=%d\n", len(pkt))
+			fmt.Printf("sendto len=%d\n", len(pkt))
 		}
 	}
 }
@@ -44,6 +48,12 @@ func main() {
 
 	syscall.SetNonblock(tunfd, true)
 
+	rawfd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
+	if rawfd < 0 {
+		fmt.Println("Raw socket creation failed")
+		os.Exit(1)
+	}
+
 	epfd, e := syscall.EpollCreate1(0)
 	if e != nil {
 		fmt.Println("epoll_create1: ", e)
@@ -60,7 +70,7 @@ func main() {
 	}
 
 	store_chan := make(chan []byte)
-	go consume(tunfd, store_chan)
+	go consume(rawfd, store_chan)
 
 	for {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)

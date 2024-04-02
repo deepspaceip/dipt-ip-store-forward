@@ -1,7 +1,7 @@
 
 1. Build the dev container
 
-docker build -t golang-dev -f Dockerfile.dev
+docker build -t golang-dev -f Dockerfile.dev .
 
 2. Launch
  

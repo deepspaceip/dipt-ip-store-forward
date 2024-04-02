@@ -6,7 +6,6 @@ package main
 */
 import "C"
 import (
-	"encoding/hex"
 	"fmt"
 	"os"
 	"syscall"
@@ -119,8 +118,8 @@ func main() {
 
 				fmt.Printf("pkt len: %d\n", n)
 				fmt.Printf("payload len: %d\n", C.ntohs(ipv6hdr.payload_len))
-				dumppkt := (*[1 << 30]byte)(unsafe.Pointer(pkt))[:n:n]
-				fmt.Printf("Pkt: %s\n", hex.Dump(dumppkt))
+//				dumppkt := (*[1 << 30]byte)(unsafe.Pointer(pkt))[:n:n]
+//				fmt.Printf("Pkt: %s\n", hex.Dump(dumppkt))
 
 				// Just re-emit the packet as-is with decremented hop_limit
 				if ipv6hdr.hop_limit == 0 {

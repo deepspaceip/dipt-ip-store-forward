@@ -1,0 +1,19 @@
+#cloud-config
+# Network section is ignored by multipass
+# netplan will run after write_files and 
+# rename our custom interface
+write_files:
+  - path: /etc/netplan/60-custom-if.yaml
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      network:
+        version: 2
+        ethernets:
+          ifC:
+            match:
+              macaddress: 02:00:00:00:00:C1
+            set-name: ifC
+            addresses: [fc00:1::3/64]
+runcmd:
+  - netplan apply

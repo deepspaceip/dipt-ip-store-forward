@@ -2,23 +2,29 @@
 # Network section is ignored by multipass
 # netplan will run after write_files and 
 # rename our custom interface
-write_files:
-  - path: /etc/netplan/60-custom-if.yaml
-    owner: 'root:root'
-    permissions: '0644'
-    content: |
-      network:
-        version: 2
-        ethernets:
-          ifB1:
-            match:
-              macaddress: 02:00:00:00:00:B1
-            set-name: ifB1
-            addresses: [fc00::2/64]
-          ifB2:
-            match:
-              macaddress: 02:00:00:00:00:B2
-            set-name: ifB2
-            addresses: [fc00:1::2/64]
+#write_files:
+#  - path: /etc/netplan/60-custom-if.yaml
+#    owner: 'root:root'
+#    permissions: '0644'
+#    content: |
+#      network:
+#        version: 2
+#        ethernets:
+#          ifB1:
+#            match:
+#              macaddress: 02:00:00:00:00:B1
+#            set-name: ifB1
+#            addresses: [fc00::2/64]
+#          ifB2:
+#            match:
+#              macaddress: 02:00:00:00:00:B2
+#            set-name: ifB2
+#            addresses: [fc00:1::2/64]
 runcmd:
   - netplan apply
+
+packages:
+  - gcc
+snap:
+  commands:
+    - snap install --classic go

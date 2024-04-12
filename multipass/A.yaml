@@ -17,3 +17,6 @@ write_files:
             addresses: [fc00::3/64]
 runcmd:
   - netplan apply
+  # The multipass/lxd dhcp will set a default route going to the mangement interface.
+  # We'll just be routing the addresses we use through ifA to avoid conflict.
+  - ip -6 route add fc00::/16 via fc00::2

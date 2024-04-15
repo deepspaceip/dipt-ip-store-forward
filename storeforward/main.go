@@ -1,10 +1,8 @@
 package main
 
-/*
-#include "tun.c"
-
-*/
+// #include "tun.c"
 import "C"
+
 import (
 	"fmt"
 	"os"
@@ -24,32 +22,47 @@ func forward(fd int, fwd_chan chan []byte, store_chan chan []byte) {
 		if err != 0 {
 			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
-					fmt.Printf("Sendto EHOSTUNREACH. Store packet.\n")
+					fmt.Printf("Forwarding: Sendto EHOSTUNREACH. Store packet.\n")
 					store_chan <- pkt
+					continue
+				case syscall.ENETUNREACH:
+					fmt.Printf("Forwarding: Sendto ENETUNREACH. Store packet.\n")
+					store_chan <- pkt
+					continue
 				default:
-					fmt.Printf("forward sendto errno=%s\n", errno.Error())
+					fmt.Printf("Forwarding: unexpected sendto errno=%s\n", errno.Error())
+					os.Exit(1)
 			}
 		} else {
-			fmt.Printf("sendto len=%d\n", len(pkt))
+			fmt.Printf("Forwarding: sendto len=%d\n", len(pkt))
 		}
 	}
 }
 
 func destore(fd int, store_chan chan []byte) {
 	for {
+		//fmt.Printf("Destoring... (channel length=%d)\n", len(store_chan))
 		pkt := <- store_chan
+		try_cnt := 0
 		for {
 			err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
 			if err == 0 {
+				fmt.Printf("Destoring: success (channel length:=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
 				break
 			}
 			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
+					fmt.Printf("Destoring: EHOSTUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
+					try_cnt = try_cnt + 1
 					// XXX Wait and retry.  We could react to netlink event or other signal instead
 					time.Sleep(1 * time.Second)
-					continue
+				case syscall.ENETUNREACH:
+					fmt.Printf("Destoring: ENETUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
+					try_cnt = try_cnt + 1
+					// XXX Wait and retry.  We could react to netlink event or other signal instead
+					time.Sleep(1 * time.Second)
 				default:
-					fmt.Printf("destore sendto errno=%s\n", errno.Error())
+					fmt.Printf("Destoring: unexpected sendto errno=%s\n", errno.Error())
 					os.Exit(1)
 			}
 		}
@@ -69,11 +82,17 @@ func main() {
 
 	syscall.SetNonblock(tunfd, true)
 
-	rawfd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
-	if rawfd < 0 {
+	fwd_fd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
+	if fwd_fd < 0 {
 		fmt.Println("Raw socket creation failed")
 		os.Exit(1)
 	}
+	destore_fd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
+	if destore_fd < 0 {
+		fmt.Println("Raw socket creation failed")
+		os.Exit(1)
+	}
+
 
 	epfd, e := syscall.EpollCreate1(0)
 	if e != nil {
@@ -90,10 +109,10 @@ func main() {
 		os.Exit(1)
 	}
 
-	fwd_chan := make(chan []byte)
-	store_chan := make(chan []byte)
-	go forward(rawfd, fwd_chan, store_chan)
-	go destore(rawfd, store_chan)
+	fwd_chan := make(chan []byte, 10000)
+	store_chan := make(chan []byte, 10000)
+	go forward(fwd_fd, fwd_chan, store_chan)
+	go destore(destore_fd, store_chan)
 
 	for {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)
@@ -116,8 +135,8 @@ func main() {
 					continue
 				}
 
-				fmt.Printf("pkt len: %d\n", n)
-				fmt.Printf("payload len: %d\n", C.ntohs(ipv6hdr.payload_len))
+//				fmt.Printf("pkt len: %d\n", n)
+//				fmt.Printf("payload len: %d\n", C.ntohs(ipv6hdr.payload_len))
 //				dumppkt := (*[1 << 30]byte)(unsafe.Pointer(pkt))[:n:n]
 //				fmt.Printf("Pkt: %s\n", hex.Dump(dumppkt))
 

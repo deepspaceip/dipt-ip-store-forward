@@ -55,7 +55,6 @@ ssize_t tun_read_pkt(int fd, uint8_t **pkt_ret, struct ipv6hdr **ipv6hdr) {
 		close(fd);
 		return 0;
 	}
-	printf("n %d\n", n);
 	if (n < sizeof(struct ipv6hdr)) {
 		printf("Skipping pkt too small for ipv6hdr");
 		return 0;
@@ -131,11 +130,11 @@ int raw_sendto(int fd, void *pkt, int len) {
 	dst_addr.sin6_addr.s6_addr32[3] = hdr->daddr.s6_addr32[3];
 
 	inet_ntop(AF_INET6, &dst_addr.sin6_addr, strbuf, sizeof(strbuf));
-	printf("sendto-ing len=%d to addr=%s\n", len, strbuf);
+	//printf("raw_sendto len=%d to addr=%s\n", len, strbuf);
 	ssize_t n = sendto(fd, pkt, len, 0, (struct sockaddr *)&dst_addr, sizeof(dst_addr));
-	if ( n < 0) {
-		perror("sendto:");
-	}
+	//if ( n < 0) {
+	// perror("raw_sendto error");
+	//}
 	if (n != len) {
 		return errno;
 	}

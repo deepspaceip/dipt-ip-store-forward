@@ -20,3 +20,5 @@ runcmd:
   # The multipass/lxd dhcp will set a default route going to the mangement interface.
   # We'll just be routing the addresses we use through ifA to avoid conflict.
   - ip -6 route add fc00::/16 via fc00::2
+  # XXX Chosen to avoid packet loss on router B
+  - tc qdisc add dev ifA root netem rate 10Mbit

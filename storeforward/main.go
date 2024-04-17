@@ -12,29 +12,57 @@ import (
 )
 
 const (
-	MaxEpollEvents = 32
+	MaxEpollEvents = 32;
+	MAX_CHAN_CAP = 1024*1024;
+	ARTIFICIAL_FWD_DELAY = 60 * time.Second;
 )
 
-func forward(fd int, fwd_chan chan []byte, store_chan chan []byte) {
+type timedPacket struct {
+	t time.Time;
+	data []byte;
+}
+
+func NewTimedPacket(data []byte) *timedPacket {
+	pkt := timedPacket{ t: time.Now(), data: data }
+	return &pkt
+}
+
+func delay(pkt timedPacket, lastSentTime time.Time) time.Time {
+	// Artificial delay to replace netem
+	outTime := pkt.t.Add(ARTIFICIAL_FWD_DELAY)
+	time.Sleep(time.Until(outTime))
+	return time.Now()
+}
+
+func forward(fd int, fwd_chan chan timedPacket, store_chan chan []byte) {
+	max_chan_len := 0
+	lastSentTime := time.Now()
 	for {
+		if (len(fwd_chan) > max_chan_len) {
+			max_chan_len = len(fwd_chan)
+		}
+		if (len(fwd_chan) == MAX_CHAN_CAP) {
+			fmt.Printf("Forwarding: len_fwd_chan==max_chan_len!\n")
+		}
 		pkt := <- fwd_chan
-		err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
+		lastSentTime = delay(pkt, lastSentTime);
+		err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt.data[0]), C.int(len(pkt.data)))
 		if err != 0 {
 			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
 					fmt.Printf("Forwarding: Sendto EHOSTUNREACH. Store packet.\n")
-					store_chan <- pkt
+					store_chan <- pkt.data
 					continue
 				case syscall.ENETUNREACH:
 					fmt.Printf("Forwarding: Sendto ENETUNREACH. Store packet.\n")
-					store_chan <- pkt
+					store_chan <- pkt.data
 					continue
 				default:
 					fmt.Printf("Forwarding: unexpected sendto errno=%s\n", errno.Error())
 					os.Exit(1)
 			}
 		} else {
-			fmt.Printf("Forwarding: sendto len=%d\n", len(pkt))
+			fmt.Printf("Forwarding: sendto pkt_len=%d fwd_chan_len=%d max_chan_len=%d\n", len(pkt.data), len(fwd_chan), max_chan_len)
 		}
 	}
 }
@@ -109,8 +137,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	fwd_chan := make(chan []byte, 10000)
-	store_chan := make(chan []byte, 10000)
+
+	fwd_chan := make(chan timedPacket, MAX_CHAN_CAP)
+	store_chan := make(chan []byte, MAX_CHAN_CAP)
 	go forward(fwd_fd, fwd_chan, store_chan)
 	go destore(destore_fd, store_chan)
 
@@ -147,7 +176,7 @@ func main() {
 				ipv6hdr.hop_limit--
 
 				pkt_slice := C.GoBytes(unsafe.Pointer(pkt), C.int(n))
-				fwd_chan <- pkt_slice
+				fwd_chan <- *NewTimedPacket(pkt_slice)
 			}
 		}
 	}

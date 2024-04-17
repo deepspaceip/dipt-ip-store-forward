@@ -16,9 +16,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-char *ifname = "store0";
-
-int tun_alloc()
+int tun_alloc(const char *ifname)
 {
     struct ifreq ifr;
     int fd, err;
@@ -38,7 +36,6 @@ int tun_alloc()
        close(fd);
        return err;
     }
-    //strcpy(ifname, ifr.ifr_name);
     return fd;
 }
 

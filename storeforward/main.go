@@ -101,7 +101,8 @@ func main() {
 	var event syscall.EpollEvent
 	var events [MaxEpollEvents]syscall.EpollEvent
 
-	tunfd := int(C.tun_alloc())
+	ifname := os.Args[1]
+	tunfd := int(C.tun_alloc(C.CString(ifname)))
 	if tunfd < 0 {
 		fmt.Println("tun_alloc failed")
 		os.Exit(1)

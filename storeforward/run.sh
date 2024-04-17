@@ -25,19 +25,35 @@ ip link set up dev ifB2
 ip neigh add fc00::3 dev ifB1 lladdr 02:00:00:00:00:a1 #host A
 ip neigh add fc00:1::3 dev ifB2 lladdr 02:00:00:00:00:c1 #host C
 
-CGO_ENABLED=1 go run main.go store0 &
+CGO_ENABLED=1 go run main.go storeABC &
+CGO_ENABLED=1 go run main.go storeCBA &
 
-# Wait for the store interface to come up
-ip link show dev store0
+# Wait for the store interfaces to come up
+ip link show dev storeABC
 while [ $? != 0 ]; do
 	sleep 1
-	ip link show dev store0
+	ip link show dev storeABC
 done
-ip addr add fc00:2::1/64 dev store0
-ip link set up dev store0
+ip link show dev storeCBA
+while [ $? != 0 ]; do
+	sleep 1
+	ip link show dev storeCBA
+done
 
-# Incoming packet from hostA into store0
+ip addr add fc00:2::1/64 dev storeABC
+ip addr add fc00:2::2/64 dev storeABC
+ip link set up dev storeABC
+ip link set up dev storeCBA
+
+# Incoming packet from hostA into storeABC
 ip -6 rule add iif ifB1 table 1
-ip -6 route add default dev store0 table 1
+ip -6 route add default dev storeABC table 1
+
+# Incoming packet from hostC into storeCBA
+ip -6 rule add iif ifB2 table 2
+ip -6 route add default dev storeCBA table 2
+
+
+
 
 sleep infinity

@@ -14,7 +14,7 @@ import (
 const (
 	MaxEpollEvents = 32;
 	MAX_CHAN_CAP = 1024*1024;
-	ARTIFICIAL_FWD_DELAY = 60 * time.Second;
+	ARTIFICIAL_FWD_DELAY = 30 * time.Second;
 )
 
 type timedPacket struct {

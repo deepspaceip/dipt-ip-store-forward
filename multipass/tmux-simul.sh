@@ -11,7 +11,7 @@ then
     tmux send-keys -t 'Main' 'multipass exec jpA -- bash -c "### while true; do ping6 -v -l3 -W 1000000 -w 10000000 fc00:1::3; done"' C-m
 
     tmux split-window -hf
-    tmux send-keys -t 'Main' 'multipass exec jpB --  bash -c "cd storeforward; sudo ./build-run-entrypoint.sh"' C-m
+    tmux send-keys -t 'Main' 'multipass exec jpB --  bash -c "cd storeforward; sudo ./run.sh"' C-m
 
     tmux split-window -hf
     tmux send-keys -t 'Main' 'multipass exec jpB -- bash -c "### cd storeforward; sudo ./route-flapper.sh"' C-m

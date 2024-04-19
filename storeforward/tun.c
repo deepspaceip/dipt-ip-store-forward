@@ -16,6 +16,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "tun.h"
+
 int tun_alloc(const char *ifname)
 {
     struct ifreq ifr;

@@ -1,6 +1,6 @@
 package main
 
-// #include "tun.c"
+// #include "tun.h"
 import "C"
 
 import (
@@ -15,12 +15,24 @@ const (
 	MaxEpollEvents = 32;
 	MAX_CHAN_CAP = 1024*1024;
 	ARTIFICIAL_FWD_DELAY = 30 * time.Second;
+	PACKET_PACE_MS = 10 * time.Millisecond;
 )
 
 type timedPacket struct {
 	t time.Time;
 	data []byte;
 }
+
+var ifname string = os.Args[1]
+func logln(a ...any) {
+	fmt.Println(ifname, a)
+}
+
+func logf(format string, a ...any) {
+	msg := fmt.Sprintf(format, a...)
+	fmt.Printf("%s %s", ifname, msg)
+}
+
 
 func NewTimedPacket(data []byte) *timedPacket {
 	pkt := timedPacket{ t: time.Now(), data: data }
@@ -30,7 +42,10 @@ func NewTimedPacket(data []byte) *timedPacket {
 func delay(pkt timedPacket, lastSentTime time.Time) time.Time {
 	// Artificial delay to replace netem
 	outTime := pkt.t.Add(ARTIFICIAL_FWD_DELAY)
+	// Do not send faster than what the downstream buffers can handle
+	paceTime := lastSentTime.Add(PACKET_PACE_MS)
 	time.Sleep(time.Until(outTime))
+	time.Sleep(time.Until(paceTime))
 	return time.Now()
 }
 
@@ -42,7 +57,7 @@ func forward(fd int, fwd_chan chan timedPacket, store_chan chan []byte) {
 			max_chan_len = len(fwd_chan)
 		}
 		if (len(fwd_chan) == MAX_CHAN_CAP) {
-			fmt.Printf("Forwarding: len_fwd_chan==max_chan_len!\n")
+			logln("Forwarding: len_fwd_chan==max_chan_len!")
 		}
 		pkt := <- fwd_chan
 		lastSentTime = delay(pkt, lastSentTime);
@@ -50,19 +65,19 @@ func forward(fd int, fwd_chan chan timedPacket, store_chan chan []byte) {
 		if err != 0 {
 			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
-					fmt.Printf("Forwarding: Sendto EHOSTUNREACH. Store packet.\n")
+					logln("Forwarding: Sendto EHOSTUNREACH. Store packet.")
 					store_chan <- pkt.data
 					continue
 				case syscall.ENETUNREACH:
-					fmt.Printf("Forwarding: Sendto ENETUNREACH. Store packet.\n")
+					logln("Forwarding: Sendto ENETUNREACH. Store packet.")
 					store_chan <- pkt.data
 					continue
 				default:
-					fmt.Printf("Forwarding: unexpected sendto errno=%s\n", errno.Error())
+					logf("Forwarding: unexpected sendto errno=%s\n", errno.Error())
 					os.Exit(1)
 			}
 		} else {
-			fmt.Printf("Forwarding: sendto pkt_len=%d fwd_chan_len=%d max_chan_len=%d\n", len(pkt.data), len(fwd_chan), max_chan_len)
+			logf("Forwarding: sendto pkt_len=%d fwd_chan_len=%d max_chan_len=%d\n", len(pkt.data), len(fwd_chan), max_chan_len)
 		}
 	}
 }
@@ -75,22 +90,22 @@ func destore(fd int, store_chan chan []byte) {
 		for {
 			err := C.raw_sendto(C.int(fd), unsafe.Pointer(&pkt[0]), C.int(len(pkt)))
 			if err == 0 {
-				fmt.Printf("Destoring: success (channel length:=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
+				logf("Destoring: success (channel length:=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
 				break
 			}
 			switch errno := syscall.Errno(err); errno {
 				case syscall.EHOSTUNREACH:
-					fmt.Printf("Destoring: EHOSTUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
+					logf("Destoring: EHOSTUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
 					try_cnt = try_cnt + 1
 					// XXX Wait and retry.  We could react to netlink event or other signal instead
 					time.Sleep(1 * time.Second)
 				case syscall.ENETUNREACH:
-					fmt.Printf("Destoring: ENETUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
+					logf("Destoring: ENETUNREACH (channel length=%d, try_cnt=%d)\n", len(store_chan), try_cnt)
 					try_cnt = try_cnt + 1
 					// XXX Wait and retry.  We could react to netlink event or other signal instead
 					time.Sleep(1 * time.Second)
 				default:
-					fmt.Printf("Destoring: unexpected sendto errno=%s\n", errno.Error())
+					logf("Destoring: unexpected sendto errno=%s\n", errno.Error())
 					os.Exit(1)
 			}
 		}
@@ -101,31 +116,30 @@ func main() {
 	var event syscall.EpollEvent
 	var events [MaxEpollEvents]syscall.EpollEvent
 
-	ifname := os.Args[1]
 	tunfd := int(C.tun_alloc(C.CString(ifname)))
 	if tunfd < 0 {
-		fmt.Println("tun_alloc failed")
+		logln("tun_alloc failed")
 		os.Exit(1)
 	}
-	fmt.Printf("Tun device opened fd=%d\n", tunfd)
+	logf("Tun device opened fd=%d\n", tunfd)
 
 	syscall.SetNonblock(tunfd, true)
 
 	fwd_fd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
 	if fwd_fd < 0 {
-		fmt.Println("Raw socket creation failed")
+		logln("Raw socket creation failed")
 		os.Exit(1)
 	}
 	destore_fd, _ := syscall.Socket(syscall.AF_INET6, syscall.SOCK_RAW, syscall.IPPROTO_RAW)
 	if destore_fd < 0 {
-		fmt.Println("Raw socket creation failed")
+		logln("Raw socket creation failed")
 		os.Exit(1)
 	}
 
 
 	epfd, e := syscall.EpollCreate1(0)
 	if e != nil {
-		fmt.Println("epoll_create1: ", e)
+		logln("epoll_create1: ", e)
 		os.Exit(1)
 	}
 	defer syscall.Close(epfd)
@@ -134,7 +148,7 @@ func main() {
 	event.Fd = int32(tunfd)
 
 	if e = syscall.EpollCtl(epfd, syscall.EPOLL_CTL_ADD, tunfd, &event); e != nil {
-		fmt.Println("epoll_ctl: ", e)
+		logln("epoll_ctl: ", e)
 		os.Exit(1)
 	}
 
@@ -147,7 +161,7 @@ func main() {
 	for {
 		nevents, e := syscall.EpollWait(epfd, events[:], -1)
 		if e != nil {
-			fmt.Println("epoll_wait: ", e)
+			logln("epoll_wait: ", e)
 			if (e == syscall.EINTR) {
 				continue;
 			} else {

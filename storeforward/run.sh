@@ -25,8 +25,8 @@ ip link set up dev ifB2
 ip neigh add fc00::3 dev ifB1 lladdr 02:00:00:00:00:a1 #host A
 ip neigh add fc00:1::3 dev ifB2 lladdr 02:00:00:00:00:c1 #host C
 
-CGO_ENABLED=1 go run main.go storeABC &
-CGO_ENABLED=1 go run main.go storeCBA &
+./storeforward storeABC &
+./storeforward storeCBA &
 
 # Wait for the store interfaces to come up
 ip link show dev storeABC

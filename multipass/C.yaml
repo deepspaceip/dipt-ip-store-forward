@@ -32,6 +32,29 @@ write_files:
       
       [Install]
       WantedBy=multi-user.target
+  - path: /etc/cloud/templates/hosts.debian.tmpl
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      ::1 localhost ip6-localhost ip6-loopback
+      fc00::3 A
+      fc00::2 B
+      fc00::2 B1
+      fc00:1::2 B2
+      fc00:1::3 C
+  - path: /etc/update-motd.d/99-storeforward
+    owner: 'root:root'
+    permissions: '0777'
+    content: |
+      #!/bin/bash
+      cat << EOF
+
+      This is host C of the A <-> B <-> C topology.
+      ping  the other end and be patient.  We are in deep space!
+      $ ping A
+      EOF
+
+
 
 runcmd:
   - netplan apply

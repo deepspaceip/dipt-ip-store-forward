@@ -28,6 +28,52 @@
 #  - netplan apply
 
 packages:
+  - daemon
   - net-tools
   - iperf3
+
+write_files:
+  - path: /etc/cloud/templates/hosts.debian.tmpl
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      ::1 localhost ip6-localhost ip6-loopback
+      fc00::3 A
+      fc00::2 B
+      fc00::2 B1
+      fc00:1::2 B2
+      fc00:1::3 C
+  - path: /etc/systemd/system/storeforward.service
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=storeforward
+      Wants=network-online.target
+      After=network-online.target
+      
+      [Service]
+      Type=simple
+      ExecStart=daemon -n storeforward -v -U -D /home/ubuntu/storeforward -O storeforward.out -E storeforward.err ./run.sh
+      ExecStop=daemon -n storeforward --stop
+      Restart=on-failure
+      StartLimitIntervalSec=10
+      StartLimitBurst=100
+
+      Install]
+      WantedBy=multi-user.target
+  - path: /etc/update-motd.d/99-storeforward
+    owner: 'root:root'
+    permissions: '0777'
+    content: |
+      #!/bin/bash
+      cat << EOF
+      This is host B of the A <-> B <-> C topology.
+      To start/stop storeforwarding
+      $ systemctl start storeforward.service
+
+runcmd:
+  - systemctl enable storeforward.service
+  # XXX The service is hosted on the ssh multipass mount. It'll fail at this point be eventually start
+  - systemctl start storeforward.service
 

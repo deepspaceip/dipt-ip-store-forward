@@ -15,10 +15,32 @@ write_files:
               macaddress: 02:00:00:00:00:C1
             set-name: ifC
             addresses: [fc00:1::3/64]
+  - path: /etc/systemd/system/tc-qdisc.service
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Setup tc qdisc
+      Wants=network-online.target
+      After=network-online.target
+      
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      StandardError=inherit
+      ExecStart=/usr/sbin/tc qdisc add dev ifC root netem rate 10Mbit
+      
+      [Install]
+      WantedBy=multi-user.target
+
 runcmd:
   - netplan apply
   # The multipass/lxd dhcp will set a default route going to the mangement interface.
   # We'll just be routing the addresses we use through ifA to avoid conflict.
   - ip -6 route add fc00::/16 via fc00:1::2
-  # XXX Chosen to avoid packet loss on router B
-  - tc qdisc add dev ifC root netem rate 10Mbit
+  - systemctl start tc-qdisc.service
+
+packages:
+  - net-tools
+  - iperf3
+

@@ -1,4 +1,8 @@
 #cloud-config
+# XXX We do not configure the simulation network interfaces here 
+# to avoid that netplan/networkd manages them. 
+# They'll be configured at the storeforward deamon startup.
+#
 # Network section is ignored by multipass
 # netplan will run after write_files and 
 # rename our custom interface
@@ -20,11 +24,10 @@
 #              macaddress: 02:00:00:00:00:B2
 #            set-name: ifB2
 #            addresses: [fc00:1::2/64]
-runcmd:
-  - netplan apply
+#runcmd:
+#  - netplan apply
 
 packages:
-  - gcc
-snap:
-  commands:
-    - snap install --classic go
+  - net-tools
+  - iperf3
+

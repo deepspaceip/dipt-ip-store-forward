@@ -1,0 +1,26 @@
+write_files:
+  - path: /etc/netplan/60-custom-if.yaml
+    owner: 'root:root'
+    permissions: '0644'
+    content: |
+      network:
+        version: 2
+        ethernets:
+          ifA:
+            dhcp4: false
+            dhcp6: false
+            match:
+              macaddress: 02:00:00:00:00:A1
+            set-name: ifA
+            addresses: [172.20.0.3/24, fc00::3/64]
+            routes:
+            - to: fc00::/16
+              via: fc00::2
+            - to: 172.21.0.3/24
+              via: 172.20.0.2
+
+runcmd:
+  - netplan apply
+
+packages:
+  - net-tools

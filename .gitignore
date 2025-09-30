@@ -1,6 +1,1 @@
-*.pem
-*.tfstate*
-.terraform
-.terraform.lock.hcl
-*.swp
-_obj
+target

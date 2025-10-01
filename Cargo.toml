@@ -1,5 +1,5 @@
 [package]
-name = "storeforward-rs"
+name = "storeforward"
 version = "0.1.0"
 edition = "2021"
 

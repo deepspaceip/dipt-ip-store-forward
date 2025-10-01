@@ -1,6 +1,7 @@
-# storeforward-rs
+# dipt-ip-store-forward
 
 A packet-forwarding utility with store-and-forward capabilities for handling network interruptions.
+
 This tool captures packets from a Linux TUN interface and forwards them to their destinations,
 storing packets when the network is unreachable and automatically retransmitting them when
 connectivity is restored.
@@ -15,10 +16,14 @@ production-ready tool.
 - **Persistent Storage**: stores undeliverable packets to disk, surviving application restarts
 - **Dual-stack**: supports both IPv4 and IPv6
 
+### Build
+
+Run `cargo build --release`. The `storeforward` binary will be created under `target/release/storeforward`.
+
 ### Usage
 
 ```bash
-storeforward-rs <tunnel_name>
+storeforward <tunnel_name>
 ```
 
 Where `<tunnel_name>` is the name of the TUN interface to create (e.g., `tun0`).

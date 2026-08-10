@@ -29,14 +29,14 @@ pub enum NetlinkEvent {
 /// The connection serves two purposes:
 ///
 /// 1. It answers route-resolution requests sent through the returned query sender (the equivalent
-///    of `ip route get <destination>`; used by [`crate::interface_map::SystemInterfaceMap`]).
+///    of `ip route get <destination>`).
 /// 2. It subscribes to the route and link multicast groups and publishes the resulting
 ///    [`NetlinkEvent`]s on the returned receiver.
 ///
 /// The thread runs its own single-threaded Tokio runtime so that netlink operations are
-/// independent of the application's main runtime. This allows callers in either async or blocking
-/// contexts to resolve routes by blocking on a reply channel: the resolution is always driven by
-/// this thread, never by the caller's runtime.
+/// independent of the application's main runtime. In an ideal world, we would use a single async
+/// runtime for the whole application, but this requires a non-trivial refactor because of how we
+/// use locks.
 pub fn spawn_netlink_worker() -> (
     tokio_mpsc::UnboundedSender<RouteQuery>,
     tokio_mpsc::UnboundedReceiver<NetlinkEvent>,

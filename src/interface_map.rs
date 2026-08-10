@@ -17,12 +17,11 @@ pub trait InterfaceMap {
 }
 
 /// An `InterfaceMap` in which the entries are automatically populated by the system
-///
-/// Route resolution is delegated to the netlink worker (see
-/// [`crate::netlink::spawn_netlink_worker`]) through the provided query sender.
 pub struct SystemInterfaceMap {
     interfaces_by_destination: Mutex<HashMap<IpAddr, Arc<str>>>,
-    query_tx: tokio_mpsc::UnboundedSender<RouteQuery>,
+    /// Route resolution is delegated to the netlink worker (see
+    /// [`crate::netlink::spawn_netlink_worker`]) and requests are sent through this sender.
+    route_resolution_query_tx: tokio_mpsc::UnboundedSender<RouteQuery>,
 }
 
 impl SystemInterfaceMap {

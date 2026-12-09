@@ -1,17 +1,14 @@
 # dipt-ip-store-forward
 
-A packet-forwarding utility with store-and-forward capabilities for handling network interruptions.
+An IP packet forwarder which stores packets during intermittence, instead of dropping. This is specially useful in deep space scenarios where orbiters have intermittent contacts. See [IETF TIPTOP IP Architecture](https://datatracker.ietf.org/doc/draft-ietf-tiptop-ip-architecture/).
 
-This tool captures packets from a Linux TUN interface and forwards them to their destinations,
+This user-space tool captures packets from a Linux TUN interface and forwards them to their destinations,
 storing packets when the network is unreachable and automatically retransmitting them when
-connectivity is restored.
-
-Important: this is a research prototype meant to experiment with IP routing in deep space, not a
-production-ready tool.
+connectivity is restored. The configuration of the forwarding node should add a default incoming route to the TUN interface for the tool to work. The process reacts to route changes by listening to netlink events so that when an interface becomes up, it retries to send packets.
 
 ### Features
 
-- **Store-and-forward**: automatically stores packets when destinations are unreachable and
+- **Store-and-forward/buffering**: automatically stores packets when destinations are unreachable and
   retransmits them when routes become available
 - **Persistent Storage**: stores undeliverable packets to disk, surviving application restarts
 - **Dual-stack**: supports both IPv4 and IPv6

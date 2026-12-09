@@ -1,5 +1,6 @@
 mod forwarder;
 mod interface_map;
+mod netlink;
 mod packet_store;
 mod raw_socket;
 mod tunnel;

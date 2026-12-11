@@ -28,7 +28,7 @@ impl SystemInterfaceMap {
     pub fn new(query_tx: tokio_mpsc::UnboundedSender<RouteQuery>) -> Self {
         Self {
             interfaces_by_destination: Mutex::new(HashMap::new()),
-            query_tx,
+            route_resolution_query_tx: query_tx,
         }
     }
 
@@ -38,7 +38,9 @@ impl SystemInterfaceMap {
     fn resolve(&self, destination: IpAddr) -> Option<Arc<str>> {
         let (reply_tx, reply_rx) = std_mpsc::channel();
         // If the worker thread is gone, treat the destination as unreachable.
-        self.query_tx.send((destination, reply_tx)).ok()?;
+        self.route_resolution_query_tx
+            .send((destination, reply_tx))
+            .ok()?;
         reply_rx.recv().ok().flatten()
     }
 }

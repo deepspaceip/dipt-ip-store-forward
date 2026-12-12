@@ -39,8 +39,14 @@ Running the tool does the following:
 See [examples/multipass/readme.md](./examples/multipass/readme.md) for an example spanning multiple
 virtual machines.
 
+### Other Implementations
+
+We have been made aware of this in-kernel implementation, but we have not tested it: 
+[IP-Store-carry-and-forward](https://github.com/KathyNJU/IP-Store-carry-and-forward).
+
 ### Acknowledgements
 
 With special thanks to Marc Blanchet ([Viagénie inc.](https://www.viagenie.ca/)) for funding this
 work and to [Jean-Philippe Dionne](https://github.com/jpdionne) for creating the first version of
 this tool in Go. This project wouldn't have happened without them.
+

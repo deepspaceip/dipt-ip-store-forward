@@ -41,7 +41,7 @@ virtual machines.
 
 ### Other Implementations
 
-We have been made aware of this in-kernel implementation, but we have not tested it: 
+We have been made aware of this in-kernel SRv6 implementation, but we have not tested it: 
 [IP-Store-carry-and-forward](https://github.com/KathyNJU/IP-Store-carry-and-forward).
 
 ### Acknowledgements
